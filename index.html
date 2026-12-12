@@ -298,7 +298,7 @@
                     <span class="text-sm font-semibold text-white">ที่อยู่คอมพิวเตอร์หลัก (Home Server)</span>
                     <span id="settings-server-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">ออฟไลน์</span>
                 </div>
-                <p class="text-xs text-zinc-400">ใช้กรณีรันเซิร์ฟเวอร์ในวงเครือข่ายเดียวกัน เช่น <code class="text-zinc-300">http://192.168.1.100:3456</code></p>
+                <p class="text-xs text-zinc-400">ใช้กรณีรันเซิร์ฟเวอร์ในวงเครือข่ายเดียวกัน เช่น <code class="text-zinc-300">http://localhost:3456</code></p>
                 <div class="flex gap-2">
                     <input id="home-server-url-input" type="text" placeholder="http://localhost:3456" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-500">
                     <button type="button" onclick="saveHomeServerUrl()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold shrink-0">บันทึก</button>
@@ -1098,6 +1098,7 @@
         async function deleteCategory(catId) {
             categories = categories.filter(c => c.id !== catId);
             if (activeCategoryId === catId) activeCategoryId = 'all';
+            if (openedFolderId === catId) openedFolderId = null;
 
             const localMeta = loadLocalMeta();
             const deletedCats = new Set(localMeta.deletedCatIds || []);
@@ -1136,8 +1137,8 @@
                 const style = cat ? (COLOR_STYLES[cat.color] || COLOR_STYLES.blue) : COLOR_STYLES.blue;
                 const isImage = (doc.fileType || '').startsWith('image/');
                 return `
-                    <div onclick="openDocumentPreview('${doc.id}')" class="cursor-pointer rounded-2xl bg-zinc-950/90 border border-zinc-800/90 hover:border-emerald-500/50 p-4 flex flex-col justify-between gap-3 transition active:scale-[0.99]">
-                        <div class="space-y-2">
+                    <div class="rounded-2xl bg-zinc-950/90 border border-zinc-800/90 hover:border-emerald-500/50 p-4 flex flex-col justify-between gap-3 transition">
+                        <div onclick="openDocumentPreview('${doc.id}')" class="cursor-pointer space-y-2">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <div class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
@@ -1159,7 +1160,7 @@
                             <span class="text-[11px] px-2 py-0.5 rounded-full border ${style.badge}">${cat ? cat.name : 'ทั่วไป'}</span>
                             <div class="flex items-center gap-2">
                                 <span class="text-[11px] text-zinc-500">${formatFileSize(doc.fileSize)} • ${formatDateThai(doc.createdAt)}</span>
-                                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-medium">เปิดดู</span>
+                                <button type="button" onclick="openDocumentPreview('${doc.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium transition">เปิดดู</button>
                             </div>
                         </div>
                     </div>
@@ -1234,9 +1235,9 @@
                 const catDocs = documents.filter(d => d.categoryId === cat.id);
 
                 return `
-                    <section onclick="openFolderView('${cat.id}')" class="cursor-pointer rounded-3xl bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-500/40 p-4 sm:p-5 transition">
+                    <section class="rounded-3xl bg-zinc-900/75 border border-zinc-800 hover:border-sky-500/40 p-4 sm:p-5 transition">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-3 min-w-0">
+                            <button type="button" onclick="openFolderView('${cat.id}')" class="flex items-center gap-3 min-w-0 flex-1 text-left">
                                 <div class="w-10 h-10 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
                                     <i data-lucide="folder" class="w-5 h-5 ${style.icon}"></i>
                                 </div>
@@ -1244,13 +1245,11 @@
                                     <h2 class="text-sm sm:text-base font-bold text-white truncate">${cat.name}</h2>
                                     <p class="text-xs text-zinc-400">${catDocs.length} เอกสาร • กดเพื่อเปิดดูเอกสารในแฟ้ม</p>
                                 </div>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
-                                <button type="button" onclick="openFolderView('${cat.id}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-sky-500/20 transition">
-                                    <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
-                                    <span>เปิดแฟ้ม</span>
-                                </button>
-                            </div>
+                            </button>
+                            <button type="button" onclick="openFolderView('${cat.id}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-sky-500/20 transition shrink-0">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                                <span>เปิดแฟ้ม</span>
+                            </button>
                         </div>
                     </section>
                 `;
