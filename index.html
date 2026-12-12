@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MY FILE - คลังเอกสารครอบครัวส่วนตัว (Google Drive)</title>
+    <meta name="theme-color" content="#18181b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MY FILE">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #18181b;
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .selectable-text {
+            user-select: text;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 3px;
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-fast {
+            animation: spin-slow 0.8s linear infinite;
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(6px);
+        }
+        .pin-dot {
+            transition: all 0.15s ease;
+        }
+        .pin-dot.filled {
+            background-color: #34d399;
+            transform: scale(1.15);
+            box-shadow: 0 0 12px rgba(52, 211, 153, 0.6);
+        }
+        .pin-dot.error {
+            background-color: #f43f5e;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-900 text-zinc-100">
+
+    <!-- หน้าจอล็อกรหัส PIN 6 หลัก -->
+    <div id="pin-lock-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/95 backdrop-blur-md px-6">
+        <div class="w-full max-w-sm flex flex-col items-center">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-4">
+                <i data-lucide="shield-check" class="w-8 h-8 text-emerald-400"></i>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">MY FILE</h1>
+            <p id="pin-subtitle" class="text-sm text-zinc-400 mt-1 text-center">กรอกรหัส PIN 6 หลักเพื่อปลดล็อกคลังเอกสาร</p>
+
+            <div id="pin-dots" class="flex items-center gap-3.5 my-7">
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full bg-zinc-700"></span>
+            </div>
+
+            <p id="pin-error-msg" class="text-xs text-rose-400 h-5 mb-2 text-center"></p>
+
+            <div class="grid grid-cols-3 gap-3.5 w-full max-w-[270px]">
+                <button type="button" onclick="handlePinKey('1')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">1</button>
+                <button type="button" onclick="handlePinKey('2')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">2</button>
+                <button type="button" onclick="handlePinKey('3')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">3</button>
+                <button type="button" onclick="handlePinKey('4')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">4</button>
+                <button type="button" onclick="handlePinKey('5')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">5</button>
+                <button type="button" onclick="handlePinKey('6')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">6</button>
+                <button type="button" onclick="handlePinKey('7')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">7</button>
+                <button type="button" onclick="handlePinKey('8')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">8</button>
+                <button type="button" onclick="handlePinKey('9')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">9</button>
+                <button type="button" onclick="handlePinClear()" class="h-14 rounded-2xl bg-zinc-900/60 hover:bg-zinc-800 active:scale-95 border border-zinc-800/80 text-xs font-medium text-zinc-400 transition">ล้าง</button>
+                <button type="button" onclick="handlePinKey('0')" class="h-14 rounded-2xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xl font-semibold text-white transition">0</button>
+                <button type="button" onclick="handlePinBackspace()" class="h-14 rounded-2xl bg-zinc-900/60 hover:bg-zinc-800 active:scale-95 border border-zinc-800/80 flex items-center justify-center text-zinc-300 transition">
+                    <i data-lucide="delete" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ส่วนหัวแอปหลัก -->
+    <header class="sticky top-0 z-30 bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="cloud" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold tracking-tight text-white">MY FILE</h1>
+                        <span id="server-status-dot" class="w-2 h-2 rounded-full bg-amber-400" title="สถานะการเชื่อมต่อ"></span>
+                    </div>
+                    <p id="header-summary" class="text-xs text-zinc-400">กำลังโหลดข้อมูล...</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="refreshAppData(false)" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition" title="ซิงค์ข้อมูล">
+                    <i id="sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="openCategoryModal()" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="folder-plus" class="w-4 h-4 text-sky-400"></i>
+                    <span class="hidden sm:inline">เพิ่มแฟ้ม</span>
+                </button>
+                <button type="button" onclick="openUploadModal()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-500/20 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>เพิ่มไฟล์</span>
+                </button>
+                <button type="button" onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition" title="ตั้งค่าและความปลอดภัย">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="lockAppNow()" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-rose-500/20 hover:text-rose-300 text-zinc-300 border border-zinc-700/70 transition" title="ล็อกหน้าจอ">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+        <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" oninput="renderDocuments()" placeholder="ค้นหาชื่อเอกสาร หมายเหตุ หรือชื่อไฟล์..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition">
+        </div>
+
+        <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        <div id="documents-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </main>
+
+    <!-- Modal: เพิ่มแฟ้ม -->
+    <div id="category-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">สร้างแฟ้มหมวดหมู่ใหม่</h2>
+                <button type="button" onclick="closeModal('category-modal')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">ชื่อแฟ้ม</label>
+                    <input id="new-category-name" type="text" placeholder="เช่น ใบเสร็จค่ารักษาพยาบาล, กรมธรรม์" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">สีของแฟ้ม</label>
+                    <div id="category-color-picker" class="flex items-center gap-2.5">
+                        <button type="button" data-color="blue" onclick="selectCatColor('blue')" class="cat-color-btn w-7 h-7 rounded-full bg-blue-500 ring-2 ring-white"></button>
+                        <button type="button" data-color="rose" onclick="selectCatColor('rose')" class="cat-color-btn w-7 h-7 rounded-full bg-rose-500 opacity-60"></button>
+                        <button type="button" data-color="emerald" onclick="selectCatColor('emerald')" class="cat-color-btn w-7 h-7 rounded-full bg-emerald-500 opacity-60"></button>
+                        <button type="button" data-color="amber" onclick="selectCatColor('amber')" class="cat-color-btn w-7 h-7 rounded-full bg-amber-500 opacity-60"></button>
+                        <button type="button" data-color="violet" onclick="selectCatColor('violet')" class="cat-color-btn w-7 h-7 rounded-full bg-violet-500 opacity-60"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('category-modal')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">ยกเลิก</button>
+                <button type="button" onclick="createCategory()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-zinc-950">บันทึกแฟ้ม</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: เพิ่มไฟล์ -->
+    <div id="upload-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">เพิ่มเอกสารเข้าคลัง</h2>
+                <button type="button" onclick="closeModal('upload-modal')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">ชื่อเอกสาร</label>
+                    <input id="doc-title-input" type="text" placeholder="เช่น สำเนาบัตรประชาชน, ใบรับรองแพทย์" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">เลือกแฟ้ม</label>
+                    <select id="doc-category-select" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">เลือกไฟล์ หรือ ถ่ายรูปเอกสาร</label>
+                    <input id="doc-file-input" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt" class="w-full text-xs text-zinc-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/20 file:text-emerald-300 hover:file:bg-emerald-500/30">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">หมายเหตุเพิ่มเติม</label>
+                    <textarea id="doc-note-input" rows="2" placeholder="ระบุรายละเอียดสำคัญ เช่น วันหมดอายุ เลขที่เอกสาร..." class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('upload-modal')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">ยกเลิก</button>
+                <button id="save-doc-btn" type="button" onclick="saveNewDocument()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-zinc-950">บันทึกเอกสาร</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: ดูตัวอย่างเอกสาร -->
+    <div id="preview-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <h2 id="preview-title" class="text-base font-bold text-white truncate"></h2>
+                    <p id="preview-meta" class="text-xs text-zinc-400 truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="preview-download-btn" download class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold flex items-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>ดาวน์โหลด</span>
+                    </a>
+                    <button type="button" onclick="closeModal('preview-modal')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="preview-body" class="flex-1 overflow-auto rounded-2xl bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-center min-h-[260px]"></div>
+            <p id="preview-note" class="text-xs text-zinc-300 selectable-text"></p>
+        </div>
+    </div>
+
+    <!-- Modal: ตั้งค่าและความปลอดภัย -->
+    <div id="settings-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-lg rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">ตั้งค่าและความปลอดภัย</h2>
+                <button type="button" onclick="closeModal('settings-modal')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="sync-diagnostic-box" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                กำลังตรวจสอบสถานะการซิงค์...
+            </div>
+
+            <!-- ช่องหลัก: Google Drive ส่วนตัว -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-emerald-500/40 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">Google Drive ส่วนตัว (Apps Script URL)</span>
+                    <span id="settings-gdrive-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">พร้อมเชื่อม</span>
+                </div>
+                <p class="text-xs text-zinc-400 leading-relaxed">วางลิงก์ Web App ที่ลงท้ายด้วย <code class="text-zinc-200">/exec</code> จาก Google Apps Script ของคุณ เพื่อให้ทุกเครื่องอ่าน/บันทึกข้อมูลลง Google Drive ส่วนตัวโดยตรง</p>
+                <div class="flex gap-2">
+                    <input id="gdrive-script-url-input" type="text" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="saveGoogleDriveUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold shrink-0">เชื่อม Drive</button>
+                </div>
+            </div>
+
+            <!-- ตัวเลือกเสริม: Home Server -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">ที่อยู่คอมพิวเตอร์หลัก (Home Server - ตัวเลือกเสริม)</span>
+                    <span id="settings-server-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">ไม่ได้ใช้</span>
+                </div>
+                <div class="flex gap-2">
+                    <input id="home-server-url-input" type="text" placeholder="http://192.168.1.100:3456" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-500">
+                    <button type="button" onclick="saveHomeServerUrl()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold shrink-0">บันทึก</button>
+                </div>
+            </div>
+
+            <!-- เปลี่ยน PIN -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
+                <span class="block text-sm font-semibold text-white">เปลี่ยนรหัส PIN 6 หลัก (เฉพาะเครื่องนี้)</span>
+                <div class="flex gap-2">
+                    <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="กรอกรหัส PIN ใหม่ 6 หลัก" class="flex-1 px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="changeAppPin()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold shrink-0">เปลี่ยน PIN</button>
+                </div>
+            </div>
+
+            <!-- สำรองข้อมูล -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
+                <span class="block text-sm font-semibold text-white">สำรอง / กู้คืนข้อมูลด้วยไฟล์ (.json)</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="exportBackupJson()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">ส่งออกสำรอง</button>
+                    <label class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 text-center cursor-pointer transition">
+                        นำเข้าสำรอง
+                        <input type="file" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-zinc-900 border border-zinc-700 text-xs font-medium text-white shadow-xl"></div>
+
+    <script>
+        const PIN_STORAGE_KEY = 'my_file_app_pin_v1';
+        const SERVER_URL_STORAGE_KEY = 'my_file_home_server_url_v1';
+        const GDRIVE_SCRIPT_URL_KEY = 'my_file_gdrive_script_url_v1';
+        const LOCAL_META_STORAGE_KEY = 'my_file_local_meta_v2';
+        const DB_NAME = 'MyFileOfflineVaultDB';
+        const DB_VERSION = 1;
+
+        const DEFAULT_CATEGORIES = [
+            { id: 'cat_me', name: 'แฟ้มของฉัน', color: 'blue' },
+            { id: 'cat_spouse', name: 'แฟ้มคู่สมรส', color: 'rose' },
+            { id: 'cat_child', name: 'แฟ้มลูก', color: 'emerald' },
+            { id: 'cat_parents', name: 'แฟ้มคุณพ่อคุณแม่', color: 'amber' }
+        ];
+
+        const COLOR_STYLES = {
+            blue: { badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30', icon: 'text-blue-400' },
+            rose: { badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30', icon: 'text-rose-400' },
+            emerald: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', icon: 'text-emerald-400' },
+            amber: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', icon: 'text-amber-400' },
+            violet: { badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30', icon: 'text-violet-400' }
+        };
+
+        let categories = [...DEFAULT_CATEGORIES];
+        let documents = [];
+        let activeCategoryId = 'all';
+        let selectedCatColor = 'blue';
+        let isSyncingNow = false;
+        let currentPinBuffer = '';
+        let pinSetupFirstStep = null;
+
+        function openVaultDb() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('documents_store')) {
+                        db.createObjectStore('documents_store', { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbGet(storeName, key) {
+            const db = await openVaultDb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbPut(storeName, value) {
+            const db = await openVaultDb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).put(value);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbDelete(storeName, key) {
+            const db = await openVaultDb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).delete(key);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function loadLocalMeta() {
+            try {
+                const raw = localStorage.getItem(LOCAL_META_STORAGE_KEY);
+                if (!raw) return { categories: [...DEFAULT_CATEGORIES], documents: [], deletedCatIds: [], deletedDocIds: [] };
+                const parsed = JSON.parse(raw);
+                return {
+                    categories: Array.isArray(parsed.categories) && parsed.categories.length > 0 ? parsed.categories : [...DEFAULT_CATEGORIES],
+                    documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+                    deletedCatIds: Array.isArray(parsed.deletedCatIds) ? parsed.deletedCatIds : [],
+                    deletedDocIds: Array.isArray(parsed.deletedDocIds) ? parsed.deletedDocIds : []
+                };
+            } catch (e) {
+                return { categories: [...DEFAULT_CATEGORIES], documents: [], deletedCatIds: [], deletedDocIds: [] };
+            }
+        }
+
+        function saveLocalMeta(metaObj) {
+            localStorage.setItem(LOCAL_META_STORAGE_KEY, JSON.stringify({
+                categories: metaObj.categories || categories,
+                documents: metaObj.documents || documents,
+                deletedCatIds: metaObj.deletedCatIds || [],
+                deletedDocIds: metaObj.deletedDocIds || []
+            }));
+        }
+
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            box.textContent = message;
+            box.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl border text-xs font-medium shadow-xl ' + (
+                type === 'success'
+                    ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+                    : type === 'error'
+                        ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+                        : 'bg-zinc-900/95 border-zinc-700 text-white'
+            );
+            box.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes || bytes <= 0) return '0 KB';
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function formatDateThai(ts) {
+            try {
+                return new Date(ts || Date.now()).toLocaleDateString('th-TH', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: '2-digit'
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function initPinScreen() {
+            const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+            const subtitle = document.getElementById('pin-subtitle');
+            subtitle.textContent = !savedPin
+                ? 'ตั้งรหัส PIN 6 หลักสำหรับใช้งานครั้งแรก'
+                : 'กรอกรหัส PIN 6 หลักเพื่อปลดล็อกคลังเอกสาร';
+            currentPinBuffer = '';
+            pinSetupFirstStep = null;
+            updatePinDots();
+        }
+
+        function updatePinDots(isError = false) {
+            const dots = document.querySelectorAll('#pin-dots .pin-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.remove('filled', 'error');
+                if (isError) dot.classList.add('error');
+                else if (idx < currentPinBuffer.length) dot.classList.add('filled');
+            });
+        }
+
+        function handlePinKey(digit) {
+            if (currentPinBuffer.length >= 6) return;
+            currentPinBuffer += digit;
+            document.getElementById('pin-error-msg').textContent = '';
+            updatePinDots(false);
+            if (currentPinBuffer.length === 6) {
+                setTimeout(verifyPinBuffer, 120);
+            }
+        }
+
+        function handlePinClear() {
+            currentPinBuffer = '';
+            document.getElementById('pin-error-msg').textContent = '';
+            updatePinDots(false);
+        }
+
+        function handlePinBackspace() {
+            if (currentPinBuffer.length === 0) return;
+            currentPinBuffer = currentPinBuffer.slice(0, -1);
+            updatePinDots(false);
+        }
+
+        async function verifyPinBuffer() {
+            const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+            const errEl = document.getElementById('pin-error-msg');
+            const subtitle = document.getElementById('pin-subtitle');
+
+            if (!savedPin) {
+                if (!pinSetupFirstStep) {
+                    pinSetupFirstStep = currentPinBuffer;
+                    currentPinBuffer = '';
+                    updatePinDots(false);
+                    subtitle.textContent = 'กรอกรหัส PIN 6 หลักอีกครั้งเพื่อยืนยัน';
+                    return;
+                }
+                if (currentPinBuffer === pinSetupFirstStep) {
+                    localStorage.setItem(PIN_STORAGE_KEY, currentPinBuffer);
+                    document.getElementById('pin-lock-screen').classList.add('hidden');
+                    showToast('ตั้งรหัส PIN 6 หลักเรียบร้อยแล้ว', 'success');
+                    await refreshAppData(false);
+                } else {
+                    pinSetupFirstStep = null;
+                    currentPinBuffer = '';
+                    updatePinDots(true);
+                    errEl.textContent = 'รหัส PIN ไม่ตรงกัน กรุณาเริ่มตั้งใหม่อีกครั้ง';
+                    subtitle.textContent = 'ตั้งรหัส PIN 6 หลักสำหรับใช้งานครั้งแรก';
+                }
+                return;
+            }
+
+            if (currentPinBuffer === savedPin) {
+                currentPinBuffer = '';
+                updatePinDots(false);
+                document.getElementById('pin-lock-screen').classList.add('hidden');
+                await refreshAppData(false);
+            } else {
+                currentPinBuffer = '';
+                updatePinDots(true);
+                errEl.textContent = 'รหัส PIN ไม่ถูกต้อง';
+                setTimeout(() => updatePinDots(false), 450);
+            }
+        }
+
+        function lockAppNow() {
+            initPinScreen();
+            document.getElementById('pin-lock-screen').classList.remove('hidden');
+        }
+
+        function getGoogleDriveScriptUrl() {
+            return (localStorage.getItem(GDRIVE_SCRIPT_URL_KEY) || '').trim();
+        }
+
+        function isGoogleDriveMode() {
+            return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(getGoogleDriveScriptUrl());
+        }
+
+        function getHomeServerBaseUrl() {
+            return (localStorage.getItem(SERVER_URL_STORAGE_KEY) || '').trim().replace(/\/+$/, '');
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const res = reader.result || '';
+                    resolve(res.includes(',') ? res.split(',')[1] : res);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function base64ToBlob(base64, mimeType) {
+            const byteChars = atob(base64);
+            const byteNums = new Array(byteChars.length);
+            for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+            return new Blob([new Uint8Array(byteNums)], { type: mimeType || 'application/octet-stream' });
+        }
+
+        async function postToGoogleDrive(scriptUrl, payloadObj) {
+            const res = await fetch(scriptUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payloadObj)
+            });
+            if (!res.ok) throw new Error('Google Drive request failed');
+            return await res.json();
+        }
+
+        async function syncWithGoogleDrive(scriptUrl, silent) {
+            const dot = document.getElementById('server-status-dot');
+            const summaryEl = document.getElementById('header-summary');
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 12000);
+                const res = await fetch(`${scriptUrl}?action=data&_t=${Date.now()}`, { signal: controller.signal });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error('Cannot fetch from Google Drive');
+                let cloudData = await res.json();
+                if (cloudData.error) throw new Error(cloudData.error);
+
+                const localMeta = loadLocalMeta();
+                const deletedCats = new Set(localMeta.deletedCatIds || []);
+                const deletedDocs = new Set(localMeta.deletedDocIds || []);
+                let uploadedCount = 0;
+
+                for (const delCatId of deletedCats) {
+                    if ((cloudData.categories || []).some(c => c.id === delCatId)) {
+                        try { await postToGoogleDrive(scriptUrl, { action: 'deleteCategory', id: delCatId }); } catch (e) {}
+                    }
+                }
+                for (const delDocId of deletedDocs) {
+                    if ((cloudData.documents || []).some(d => d.id === delDocId)) {
+                        try { await postToGoogleDrive(scriptUrl, { action: 'deleteDocument', id: delDocId }); } catch (e) {}
+                    }
+                }
+
+                const cloudCatIds = new Set((cloudData.categories || []).map(c => c.id));
+                for (const cat of (localMeta.categories || [])) {
+                    if (!deletedCats.has(cat.id) && !cloudCatIds.has(cat.id)) {
+                        try { await postToGoogleDrive(scriptUrl, { action: 'upsertCategory', category: cat }); } catch (e) {}
+                    }
+                }
+
+                const cloudDocIds = new Set((cloudData.documents || []).map(d => d.id));
+                for (const localDoc of (localMeta.documents || [])) {
+                    if (!deletedDocs.has(localDoc.id) && !cloudDocIds.has(localDoc.id)) {
+                        try {
+                            const stored = await dbGet('documents_store', localDoc.id);
+                            const fileBase64 = (stored && stored.fileBlob) ? await blobToBase64(stored.fileBlob) : '';
+                            const upRes = await postToGoogleDrive(scriptUrl, {
+                                action: 'upsertDocument',
+                                document: { ...localDoc, fileBase64 }
+                            });
+                            if (upRes && upRes.success) uploadedCount++;
+                        } catch (e) {}
+                    }
+                }
+
+                if (uploadedCount > 0 || deletedCats.size > 0 || deletedDocs.size > 0) {
+                    const reloadRes = await fetch(`${scriptUrl}?action=data&_t=${Date.now()}`);
+                    if (reloadRes.ok) cloudData = await reloadRes.json();
+                    if (uploadedCount > 0 && !silent) {
+                        showToast(`อัปโหลดขึ้น Google Drive สำเร็จ ${uploadedCount} ไฟล์`, 'success');
+                    }
+                }
+
+                const cloudCatIdSet = new Set((cloudData.categories || []).map(c => c.id));
+                const mergedCatsMap = new Map();
+                categories.forEach(c => {
+                    if (!deletedCats.has(c.id) && cloudCatIdSet.has(c.id)) mergedCatsMap.set(c.id, c);
+                });
+                (cloudData.categories || []).forEach(c => {
+                    if (!deletedCats.has(c.id)) mergedCatsMap.set(c.id, c);
+                });
+                categories = Array.from(mergedCatsMap.values());
+                if (categories.length === 0) categories = [...DEFAULT_CATEGORIES];
+
+                const cloudDocIdSet = new Set((cloudData.documents || []).map(d => d.id));
+                const mergedDocsMap = new Map();
+                documents.forEach(d => {
+                    if (!deletedDocs.has(d.id) && cloudDocIdSet.has(d.id)) mergedDocsMap.set(d.id, d);
+                });
+                (cloudData.documents || []).forEach(d => {
+                    if (!deletedDocs.has(d.id)) mergedDocsMap.set(d.id, { ...mergedDocsMap.get(d.id), ...d });
+                });
+                documents = Array.from(mergedDocsMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+
+                for (const oldDoc of localMeta.documents) {
+                    if (!mergedDocsMap.has(oldDoc.id)) {
+                        await dbDelete('documents_store', oldDoc.id);
+                    }
+                }
+
+                let downloadedCount = 0;
+                for (const doc of documents) {
+                    try {
+                        const existing = await dbGet('documents_store', doc.id);
+                        if (existing && existing.fileBlob && existing.fileBlob.size > 0) continue;
+                        const fRes = await fetch(`${scriptUrl}?action=file&id=${encodeURIComponent(doc.id)}`);
+                        if (fRes.ok) {
+                            const fJson = await fRes.json();
+                            if (fJson && fJson.success && fJson.base64) {
+                                const blob = base64ToBlob(fJson.base64, fJson.fileType || doc.fileType);
+                                await dbPut('documents_store', { id: doc.id, fileBlob: blob });
+                                downloadedCount++;
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (downloadedCount > 0 && !silent) {
+                    showToast(`ดึงไฟล์จาก Google Drive เก็บลงเครื่องนี้แล้ว ${downloadedCount} ไฟล์`, 'success');
+                }
+
+                saveLocalMeta({
+                    categories,
+                    documents,
+                    deletedCatIds: Array.from(deletedCats),
+                    deletedDocIds: Array.from(deletedDocs)
+                });
+
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                if (summaryEl) summaryEl.textContent = `${documents.length} ไฟล์ • เชื่อมต่อ Google Drive แล้ว`;
+            } catch (err) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (summaryEl) summaryEl.textContent = `${documents.length} ไฟล์ • ออฟไลน์ (ใช้ข้อมูลในเครื่อง)`;
+            }
+        }
+
+        async function refreshAppData(silent = false) {
+            if (isSyncingNow) return;
+            isSyncingNow = true;
+            const syncIcon = document.getElementById('sync-icon');
+            if (syncIcon && !silent) syncIcon.classList.add('animate-spin-fast');
+
+            try {
+                const localMeta = loadLocalMeta();
+                categories = localMeta.categories;
+                documents = localMeta.documents;
+                renderCategories();
+                renderDocuments();
+                document.getElementById('header-summary').textContent = `${documents.length} ไฟล์ • กำลังตรวจสอบการซิงค์...`;
+
+                if (isGoogleDriveMode()) {
+                    await syncWithGoogleDrive(getGoogleDriveScriptUrl(), silent);
+                } else {
+                    document.getElementById('header-summary').textContent = `${documents.length} ไฟล์ • ยังไม่ได้เชื่อม Google Drive`;
+                }
+                renderCategories();
+                renderDocuments();
+            } finally {
+                isSyncingNow = false;
+                if (syncIcon) syncIcon.classList.remove('animate-spin-fast');
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-tabs');
+            const allActive = activeCategoryId === 'all';
+            let html = `
+                <button type="button" onclick="selectCategory('all')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap transition ${
+                    allActive ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800'
+                }">ทั้งหมด (${documents.length})</button>
+            `;
+
+            categories.forEach(cat => {
+                const count = documents.filter(d => d.categoryId === cat.id).length;
+                const isActive = activeCategoryId === cat.id;
+                const style = COLOR_STYLES[cat.color] || COLOR_STYLES.blue;
+                html += `
+                    <div class="inline-flex items-center rounded-xl border ${
+                        isActive ? 'bg-zinc-800 border-emerald-400 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800/80'
+                    } overflow-hidden shrink-0">
+                        <button type="button" onclick="selectCategory('${cat.id}')" class="px-3 py-2 text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="folder" class="w-3.5 h-3.5 ${style.icon}"></i>
+                            <span>${cat.name} (${count})</span>
+                        </button>
+                        ${!cat.id.startsWith('cat_') ? `
+                            <button type="button" onclick="deleteCategory('${cat.id}')" class="pr-2.5 pl-1 py-2 text-zinc-500 hover:text-rose-400" title="ลบแฟ้ม">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function selectCategory(catId) {
+            activeCategoryId = catId;
+            renderCategories();
+            renderDocuments();
+        }
+
+        function selectCatColor(color) {
+            selectedCatColor = color;
+            document.querySelectorAll('.cat-color-btn').forEach(btn => {
+                btn.className = btn.dataset.color === color
+                    ? `cat-color-btn w-7 h-7 rounded-full bg-${color}-500 ring-2 ring-white`
+                    : `cat-color-btn w-7 h-7 rounded-full bg-${btn.dataset.color}-500 opacity-60`;
+            });
+        }
+
+        function openCategoryModal() {
+            document.getElementById('new-category-name').value = '';
+            selectCatColor('blue');
+            openModal('category-modal');
+        }
+
+        async function createCategory() {
+            const name = (document.getElementById('new-category-name').value || '').trim();
+            if (!name) return showToast('กรุณากรอกชื่อแฟ้ม', 'error');
+
+            const newCat = { id: 'cat_custom_' + Date.now(), name, color: selectedCatColor };
+            categories.push(newCat);
+
+            const localMeta = loadLocalMeta();
+            const deletedCats = new Set(localMeta.deletedCatIds || []);
+            deletedCats.delete(newCat.id);
+            saveLocalMeta({ categories, documents, deletedCatIds: Array.from(deletedCats), deletedDocIds: localMeta.deletedDocIds });
+
+            renderCategories();
+            closeModal('category-modal');
+            showToast('สร้างแฟ้มใหม่แล้ว', 'success');
+
+            if (isGoogleDriveMode()) {
+                try { await postToGoogleDrive(getGoogleDriveScriptUrl(), { action: 'upsertCategory', category: newCat }); } catch (e) {}
+            }
+        }
+
+        async function deleteCategory(catId) {
+            categories = categories.filter(c => c.id !== catId);
+            if (activeCategoryId === catId) activeCategoryId = 'all';
+
+            const localMeta = loadLocalMeta();
+            const deletedCats = new Set(localMeta.deletedCatIds || []);
+            deletedCats.add(catId);
+            saveLocalMeta({ categories, documents, deletedCatIds: Array.from(deletedCats), deletedDocIds: localMeta.deletedDocIds });
+
+            renderCategories();
+            renderDocuments();
+            showToast('ลบแฟ้มแล้ว', 'info');
+
+            if (isGoogleDriveMode()) {
+                try { await postToGoogleDrive(getGoogleDriveScriptUrl(), { action: 'deleteCategory', id: catId }); } catch (e) {}
+            }
+        }
+
+        function renderDocuments() {
+            const grid = document.getElementById('documents-grid');
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            const catMap = new Map(categories.map(c => [c.id, c]));
+
+            const filtered = documents.filter(doc => {
+                const matchCat = activeCategoryId === 'all' || doc.categoryId === activeCategoryId;
+                const matchQuery = !q ||
+                    (doc.title || '').toLowerCase().includes(q) ||
+                    (doc.note || '').toLowerCase().includes(q) ||
+                    (doc.fileName || '').toLowerCase().includes(q);
+                return matchCat && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-14 text-center rounded-3xl bg-zinc-950/50 border border-dashed border-zinc-800">
+                        <i data-lucide="folder-open" class="w-10 h-10 text-zinc-600 mx-auto mb-2.5"></i>
+                        <p class="text-sm text-zinc-400">ยังไม่มีเอกสารในหมวดหมู่นี้</p>
+                        <p class="text-xs text-zinc-500 mt-1">กดปุ่ม "+ เพิ่มไฟล์" เพื่อเก็บเอกสารลงคลัง</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(doc => {
+                const cat = catMap.get(doc.categoryId);
+                const style = cat ? (COLOR_STYLES[cat.color] || COLOR_STYLES.blue) : COLOR_STYLES.blue;
+                const isImage = (doc.fileType || '').startsWith('image/');
+                return `
+                    <div class="rounded-2xl bg-zinc-950/90 border border-zinc-800/90 hover:border-zinc-700 p-4 flex flex-col justify-between gap-3 transition">
+                        <div class="space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                                        <i data-lucide="${isImage ? 'image' : 'file-text'}" class="w-4 h-4 text-emerald-400"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="text-sm font-semibold text-white truncate">${doc.title || doc.fileName || 'เอกสาร'}</h3>
+                                        <p class="text-[11px] text-zinc-500 truncate">${doc.fileName || ''}</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="deleteDocumentItem('${doc.id}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="ลบเอกสาร">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            ${doc.note ? `<p class="text-xs text-zinc-400 line-clamp-2 selectable-text">${doc.note}</p>` : ''}
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-zinc-900">
+                            <span class="text-[11px] px-2 py-0.5 rounded-full border ${style.badge}">${cat ? cat.name : 'ทั่วไป'}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] text-zinc-500">${formatFileSize(doc.fileSize)} • ${formatDateThai(doc.createdAt)}</span>
+                                <button type="button" onclick="openDocumentPreview('${doc.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium transition">เปิดดู</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openUploadModal() {
+            document.getElementById('doc-title-input').value = '';
+            document.getElementById('doc-note-input').value = '';
+            document.getElementById('doc-file-input').value = '';
+            const select = document.getElementById('doc-category-select');
+            select.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === activeCategoryId ? 'selected' : ''}>${c.name}</option>`).join('');
+            openModal('upload-modal');
+        }
+
+        async function saveNewDocument() {
+            const titleInput = document.getElementById('doc-title-input');
+            const catSelect = document.getElementById('doc-category-select');
+            const fileInput = document.getElementById('doc-file-input');
+            const noteInput = document.getElementById('doc-note-input');
+            const saveBtn = document.getElementById('save-doc-btn');
+
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return showToast('กรุณาเลือกไฟล์หรือถ่ายรูปเอกสารก่อนครับ', 'error');
+
+            const rawTitle = (titleInput.value || '').trim();
+            const finalTitle = rawTitle || file.name.replace(/\.[^/.]+$/, '');
+            const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+            const docId = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+            const docRecord = {
+                id: docId,
+                title: finalTitle,
+                categoryId: catSelect.value || (categories[0] && categories[0].id) || 'cat_me',
+                note: (noteInput.value || '').trim(),
+                fileName: file.name,
+                fileType: file.type || 'application/octet-stream',
+                fileExt: ext,
+                fileSize: file.size || 0,
+                createdAt: Date.now()
+            };
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'กำลังบันทึก...';
+
+            try {
+                await dbPut('documents_store', { id: docId, fileBlob: file });
+                documents.unshift(docRecord);
+
+                const localMeta = loadLocalMeta();
+                const deletedDocs = new Set(localMeta.deletedDocIds || []);
+                deletedDocs.delete(docId);
+                saveLocalMeta({
+                    categories,
+                    documents,
+                    deletedCatIds: localMeta.deletedCatIds,
+                    deletedDocIds: Array.from(deletedDocs)
+                });
+
+                renderCategories();
+                renderDocuments();
+                closeModal('upload-modal');
+                showToast('บันทึกเอกสารเรียบร้อยแล้ว', 'success');
+
+                if (isGoogleDriveMode()) {
+                    try {
+                        const fileBase64 = await blobToBase64(file);
+                        await postToGoogleDrive(getGoogleDriveScriptUrl(), {
+                            action: 'upsertDocument',
+                            document: { ...docRecord, fileBase64 }
+                        });
+                        showToast('อัปโหลดขึ้น Google Drive สำเร็จแล้ว', 'success');
+                    } catch (e) {
+                        showToast('บันทึกในเครื่องแล้ว (รอซิงค์ขึ้น Google Drive)', 'info');
+                    }
+                }
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'บันทึกเอกสาร';
+            }
+        }
+
+        async function openDocumentPreview(docId) {
+            const doc = documents.find(d => d.id === docId);
+            if (!doc) return;
+
+            let stored = await dbGet('documents_store', doc.id);
+            if ((!stored || !stored.fileBlob) && isGoogleDriveMode()) {
+                try {
+                    showToast('กำลังดึงไฟล์จาก Google Drive...', 'info');
+                    const res = await fetch(`${getGoogleDriveScriptUrl()}?action=file&id=${encodeURIComponent(doc.id)}`);
+                    if (res.ok) {
+                        const fJson = await res.json();
+                        if (fJson && fJson.success && fJson.base64) {
+                            const blob = base64ToBlob(fJson.base64, fJson.fileType || doc.fileType);
+                            await dbPut('documents_store', { id: doc.id, fileBlob: blob });
+                            stored = { id: doc.id, fileBlob: blob };
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            const bodyEl = document.getElementById('preview-body');
+            const dlBtn = document.getElementById('preview-download-btn');
+            document.getElementById('preview-title').textContent = doc.title || doc.fileName;
+            document.getElementById('preview-meta').textContent = `${doc.fileName} • ${formatFileSize(doc.fileSize)}`;
+            document.getElementById('preview-note').textContent = doc.note ? `หมายเหตุ: ${doc.note}` : '';
+
+            if (stored && stored.fileBlob) {
+                const url = URL.createObjectURL(stored.fileBlob);
+                dlBtn.href = url;
+                dlBtn.download = doc.fileName || 'document';
+                if ((doc.fileType || '').startsWith('image/')) {
+                    bodyEl.innerHTML = `<img src="${url}" alt="${doc.title}" class="max-h-[60vh] rounded-xl object-contain">`;
+                } else if ((doc.fileType || '').includes('pdf')) {
+                    bodyEl.innerHTML = `<iframe src="${url}" class="w-full h-[60vh] rounded-xl border-0"></iframe>`;
+                } else {
+                    bodyEl.innerHTML = `<p class="text-xs text-zinc-400 text-center">ไฟล์ประเภทนี้พร้อมดาวน์โหลดเพื่อเปิดดูด้วยแอปที่รองรับ</p>`;
+                }
+            } else {
+                dlBtn.removeAttribute('href');
+                bodyEl.innerHTML = `<p class="text-xs text-amber-300 text-center">ยังไม่พบตัวไฟล์ในเครื่องนี้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือ Google Drive</p>`;
+            }
+
+            openModal('preview-modal');
+        }
+
+        async function deleteDocumentItem(docId) {
+            documents = documents.filter(d => d.id !== docId);
+            await dbDelete('documents_store', docId);
+
+            const localMeta = loadLocalMeta();
+            const deletedDocs = new Set(localMeta.deletedDocIds || []);
+            deletedDocs.add(docId);
+            saveLocalMeta({
+                categories,
+                documents,
+                deletedCatIds: localMeta.deletedCatIds,
+                deletedDocIds: Array.from(deletedDocs)
+            });
+
+            renderCategories();
+            renderDocuments();
+            showToast('ลบเอกสารแล้ว', 'info');
+
+            if (isGoogleDriveMode()) {
+                try { await postToGoogleDrive(getGoogleDriveScriptUrl(), { action: 'deleteDocument', id: docId }); } catch (e) {}
+            }
+        }
+
+        async function openSettingsModal() {
+            const gdriveInput = document.getElementById('gdrive-script-url-input');
+            const serverInput = document.getElementById('home-server-url-input');
+            const gBadge = document.getElementById('settings-gdrive-badge');
+            const diagBox = document.getElementById('sync-diagnostic-box');
+
+            gdriveInput.value = getGoogleDriveScriptUrl();
+            serverInput.value = getHomeServerBaseUrl();
+            openModal('settings-modal');
+
+            if (isGoogleDriveMode()) {
+                const gUrl = getGoogleDriveScriptUrl();
+                try {
+                    const res = await fetch(`${gUrl}?action=data&_t=${Date.now()}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.error) throw new Error(data.error);
+                        gBadge.textContent = 'เชื่อมต่อแล้ว';
+                        gBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+                        diagBox.className = 'p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed';
+                        diagBox.textContent = `เชื่อมต่อ Google Drive ส่วนตัวสำเร็จ! พบแฟ้ม ${(data.categories || []).length} แฟ้ม และเอกสาร ${(data.documents || []).length} ไฟล์ ในโฟลเดอร์ MY_FILE_DRIVE_VAULT`;
+                        return;
+                    }
+                    throw new Error('offline');
+                } catch (e) {
+                    gBadge.textContent = 'ตรวจสอบลิงก์';
+                    gBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+                    diagBox.className = 'p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed';
+                    diagBox.textContent = `เชื่อม Google Apps Script ไม่สำเร็จ (${e.message || 'ตรวจสอบสิทธิ์ Deploy เป็น Anyone'}) แอปจะใช้ข้อมูลในเครื่องแทน`;
+                    return;
+                }
+            }
+
+            diagBox.className = 'p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed';
+            diagBox.textContent = 'ยังไม่ได้วางลิงก์ Google Apps Script (/exec) — วางลิงก์แล้วกด "เชื่อม Drive" เพื่อเก็บข้อมูลลง Google Drive ของคุณเองครับ';
+        }
+
+        async function saveGoogleDriveUrl() {
+            const val = (document.getElementById('gdrive-script-url-input').value || '').trim();
+            localStorage.setItem(GDRIVE_SCRIPT_URL_KEY, val);
+            showToast('บันทึกที่อยู่ Google Drive Apps Script แล้ว', 'success');
+            await refreshAppData(false);
+            openSettingsModal();
+        }
+
+        function saveHomeServerUrl() {
+            const val = (document.getElementById('home-server-url-input').value || '').trim().replace(/\/+$/, '');
+            localStorage.setItem(SERVER_URL_STORAGE_KEY, val);
+            showToast('บันทึกที่อยู่คอมพิวเตอร์หลักแล้ว', 'success');
+        }
+
+        function changeAppPin() {
+            const input = document.getElementById('new-pin-input');
+            const nextPin = (input.value || '').trim();
+            if (!/^\d{6}$/.test(nextPin)) {
+                return showToast('กรุณากรอกรหัส PIN เป็นตัวเลข 6 หลัก', 'error');
+            }
+            localStorage.setItem(PIN_STORAGE_KEY, nextPin);
+            input.value = '';
+            showToast('เปลี่ยนรหัส PIN 6 หลักเรียบร้อยแล้ว', 'success');
+        }
+
+        function exportBackupJson() {
+            const payload = { exportedAt: new Date().toISOString(), categories, documents };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my_file_backup_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์สำรอง .json แล้ว', 'success');
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result || '{}');
+                    if (Array.isArray(parsed.categories) && parsed.categories.length > 0) categories = parsed.categories;
+                    if (Array.isArray(parsed.documents)) documents = parsed.documents;
+                    saveLocalMeta({ categories, documents, deletedCatIds: [], deletedDocIds: [] });
+                    renderCategories();
+                    renderDocuments();
+                    showToast('นำเข้าข้อมูลสำรองเรียบร้อยแล้ว', 'success');
+                } catch (err) {
+                    showToast('ไฟล์สำรองไม่ถูกต้อง', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initPinScreen();
+        });
+    </script>
+</body>
+</html>
