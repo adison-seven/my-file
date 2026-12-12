@@ -143,9 +143,10 @@
 
     <!-- เนื้อหาหลัก -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
-        <div class="relative">
-            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="search-input" type="text" oninput="renderDocuments()" placeholder="ค้นหาชื่อเอกสาร หมายเหตุ หรือชื่อไฟล์..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500 transition">
+        <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-input" type="text" oninput="renderDocuments()" placeholder="ค้นหาชื่อเอกสาร หมายเหตุ หรือชื่อไฟล์..." class="w-full pl-10 pr-20 py-2.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500 transition">
+            <button id="clear-search-btn" type="button" onclick="clearSearchQuery()" class="hidden right-2.5 top-1/2 -translate-y-1/2 absolute px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 transition">ล้างคำค้น</button>
         </div>
 
         <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
@@ -759,10 +760,9 @@
                     }
                 }
 
-                const cloudCatIdSet = new Set((cloudData.categories || []).map(c => c.id));
                 const mergedCatsMap = new Map();
                 categories.forEach(c => {
-                    if (!deletedCats.has(c.id) && cloudCatIdSet.has(c.id)) mergedCatsMap.set(c.id, c);
+                    if (!deletedCats.has(c.id)) mergedCatsMap.set(c.id, c);
                 });
                 (cloudData.categories || []).forEach(c => {
                     if (!deletedCats.has(c.id)) mergedCatsMap.set(c.id, c);
@@ -770,21 +770,14 @@
                 categories = Array.from(mergedCatsMap.values());
                 if (categories.length === 0) categories = [...DEFAULT_CATEGORIES];
 
-                const cloudDocIdSet = new Set((cloudData.documents || []).map(d => d.id));
                 const mergedDocsMap = new Map();
                 documents.forEach(d => {
-                    if (!deletedDocs.has(d.id) && cloudDocIdSet.has(d.id)) mergedDocsMap.set(d.id, d);
+                    if (!deletedDocs.has(d.id)) mergedDocsMap.set(d.id, d);
                 });
                 (cloudData.documents || []).forEach(d => {
                     if (!deletedDocs.has(d.id)) mergedDocsMap.set(d.id, { ...mergedDocsMap.get(d.id), ...d });
                 });
                 documents = Array.from(mergedDocsMap.values()).sort((a, b) => b.createdAt - a.createdAt);
-
-                for (const oldDoc of localMeta.documents) {
-                    if (!mergedDocsMap.has(oldDoc.id)) {
-                        await dbDelete('documents_store', oldDoc.id);
-                    }
-                }
 
                 let downloadedCount = 0;
                 for (const doc of documents) {
@@ -973,7 +966,27 @@
             openModal('category-modal');
         }
 
+        function clearSearchQuery() {
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) searchEl.value = '';
+            updateClearSearchButton();
+            renderDocuments();
+        }
+
+        function updateClearSearchButton() {
+            const searchEl = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (!searchEl || !clearBtn) return;
+            if ((searchEl.value || '').trim().length > 0) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+        }
+
         function selectCategory(catId) {
+            const searchEl = document.getElementById('search-input');
+            if (searchEl && (searchEl.value || '').trim().length > 0) {
+                searchEl.value = '';
+                updateClearSearchButton();
+            }
             activeCategoryId = catId;
             openedFolderId = catId === 'all' ? null : catId;
             renderCategories();
@@ -981,6 +994,11 @@
         }
 
         function openFolderView(catId) {
+            const searchEl = document.getElementById('search-input');
+            if (searchEl && (searchEl.value || '').trim().length > 0) {
+                searchEl.value = '';
+                updateClearSearchButton();
+            }
             openedFolderId = catId;
             activeCategoryId = catId;
             renderCategories();
@@ -988,6 +1006,11 @@
         }
 
         function backToAllFolders() {
+            const searchEl = document.getElementById('search-input');
+            if (searchEl && (searchEl.value || '').trim().length > 0) {
+                searchEl.value = '';
+                updateClearSearchButton();
+            }
             openedFolderId = null;
             activeCategoryId = 'all';
             renderCategories();
@@ -1097,6 +1120,7 @@
         }
 
         function renderDocuments() {
+            updateClearSearchButton();
             const grid = document.getElementById('documents-grid');
             const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
             const catMap = new Map(categories.map(c => [c.id, c]));
@@ -1190,9 +1214,10 @@
                     <section class="rounded-3xl bg-zinc-900/80 border border-zinc-800 p-4 sm:p-5 space-y-4">
                         <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
                             <div>
-                                <h2 class="text-sm sm:text-base font-bold text-white">ผลการค้นหา</h2>
+                                <h2 class="text-sm sm:text-base font-bold text-white">ผลการค้นหา "${q}"</h2>
                                 <p class="text-[11px] text-zinc-400">พบ ${matchedDocs.length} เอกสาร</p>
                             </div>
+                            <button type="button" onclick="clearSearchQuery()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 border border-zinc-700 transition">ล้างคำค้น</button>
                         </div>
                         ${matchedDocs.length > 0
                             ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${matchedDocs.map(d => renderDocCard(d, catMap.get(d.categoryId) || null)).join('')}</div>`
@@ -1248,7 +1273,7 @@
             document.getElementById('doc-scan-input').value = '';
             const labelEl = document.getElementById('selected-file-label');
             if (labelEl) labelEl.textContent = 'ยังไม่ได้เลือกไฟล์';
-            const defaultCat = presetCategoryId || (activeCategoryId !== 'all' ? activeCategoryId : (categories[0] && categories[0].id) || 'cat_me');
+            const defaultCat = presetCategoryId || openedFolderId || (activeCategoryId !== 'all' ? activeCategoryId : (categories[0] && categories[0].id) || 'cat_me');
             const select = document.getElementById('doc-category-select');
             select.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === defaultCat ? 'selected' : ''}>${c.name}</option>`).join('');
             openModal('upload-modal');
