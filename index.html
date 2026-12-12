@@ -15,6 +15,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         body {
             font-family: 'Prompt', sans-serif;
@@ -126,13 +127,9 @@
                 <button type="button" onclick="refreshAppData(false)" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition" title="ซิงค์ข้อมูล">
                     <i id="sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </button>
-                <button type="button" onclick="openCategoryModal()" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 text-xs font-medium flex items-center gap-1.5 transition">
-                    <i data-lucide="folder-plus" class="w-4 h-4 text-sky-400"></i>
-                    <span class="hidden sm:inline">เพิ่มแฟ้ม</span>
-                </button>
-                <button type="button" onclick="openUploadModal()" class="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-sky-500/20 transition">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    <span>เพิ่มไฟล์</span>
+                <button type="button" onclick="openFolderManagerModal()" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="folder-cog" class="w-4 h-4 text-sky-400"></i>
+                    <span class="hidden sm:inline">จัดการแฟ้ม</span>
                 </button>
                 <button type="button" onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition" title="ตั้งค่าและความปลอดภัย">
                     <i data-lucide="settings" class="w-4 h-4"></i>
@@ -146,52 +143,53 @@
 
     <!-- เนื้อหาหลัก -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
-        <!-- แถบค้นหา -->
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input id="search-input" type="text" oninput="renderDocuments()" placeholder="ค้นหาชื่อเอกสาร หมายเหตุ หรือชื่อไฟล์..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500 transition">
         </div>
 
-        <!-- แถบแฟ้มหมวดหมู่ -->
         <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
-
-        <!-- รายการเอกสาร -->
-        <div id="documents-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <div id="documents-grid" class="space-y-6"></div>
     </main>
 
-    <!-- Modal: เพิ่มแฟ้ม -->
+    <!-- Modal: จัดการแฟ้ม -->
     <div id="category-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl">
+        <div class="w-full max-w-lg rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between">
-                <h2 class="text-base font-bold text-white">สร้างแฟ้มหมวดหมู่ใหม่</h2>
+                <h2 class="text-base font-bold text-white">จัดการแฟ้มหมวดหมู่</h2>
                 <button type="button" onclick="closeModal('category-modal')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1">ชื่อแฟ้ม</label>
-                    <input id="new-category-name" type="text" placeholder="เช่น ใบเสร็จค่ารักษาพยาบาล, กรมธรรม์" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1.5">สีของแฟ้ม</label>
-                    <div id="category-color-picker" class="flex items-center gap-2.5">
-                        <button type="button" data-color="blue" onclick="selectCatColor('blue')" class="cat-color-btn w-7 h-7 rounded-full bg-blue-500 ring-2 ring-white"></button>
-                        <button type="button" data-color="rose" onclick="selectCatColor('rose')" class="cat-color-btn w-7 h-7 rounded-full bg-rose-500 opacity-60"></button>
-                        <button type="button" data-color="emerald" onclick="selectCatColor('emerald')" class="cat-color-btn w-7 h-7 rounded-full bg-emerald-500 opacity-60"></button>
-                        <button type="button" data-color="amber" onclick="selectCatColor('amber')" class="cat-color-btn w-7 h-7 rounded-full bg-amber-500 opacity-60"></button>
-                        <button type="button" data-color="violet" onclick="selectCatColor('violet')" class="cat-color-btn w-7 h-7 rounded-full bg-violet-500 opacity-60"></button>
+
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+                <span class="block text-xs font-semibold text-sky-400">สร้างแฟ้มใหม่</span>
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">ชื่อแฟ้มใหม่</label>
+                        <input id="new-category-name" type="text" placeholder="เช่น ใบเสร็จค่ารักษาพยาบาล, กรมธรรม์" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <div id="category-color-picker" class="flex items-center gap-2">
+                            <button type="button" data-color="blue" onclick="selectCatColor('blue')" class="cat-color-btn w-6 h-6 rounded-full bg-blue-500 ring-2 ring-white"></button>
+                            <button type="button" data-color="rose" onclick="selectCatColor('rose')" class="cat-color-btn w-6 h-6 rounded-full bg-rose-500 opacity-60"></button>
+                            <button type="button" data-color="emerald" onclick="selectCatColor('emerald')" class="cat-color-btn w-6 h-6 rounded-full bg-emerald-500 opacity-60"></button>
+                            <button type="button" data-color="amber" onclick="selectCatColor('amber')" class="cat-color-btn w-6 h-6 rounded-full bg-amber-500 opacity-60"></button>
+                            <button type="button" data-color="violet" onclick="selectCatColor('violet')" class="cat-color-btn w-6 h-6 rounded-full bg-violet-500 opacity-60"></button>
+                        </div>
+                        <button type="button" onclick="createCategory()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-zinc-950 shrink-0">สร้างแฟ้มใหม่</button>
                     </div>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('category-modal')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">ยกเลิก</button>
-                <button type="button" onclick="createCategory()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-zinc-950">บันทึกแฟ้ม</button>
+
+            <div class="space-y-2 overflow-y-auto pr-1">
+                <span class="block text-xs font-semibold text-zinc-400">แฟ้มที่มีอยู่ทั้งหมด (แก้ไขชื่อหรือลบได้)</span>
+                <div id="folder-manage-list" class="space-y-2"></div>
             </div>
         </div>
     </div>
 
-    <!-- Modal: เพิ่มไฟล์ / สแกนเอกสาร -->
+    <!-- Modal: เพิ่มไฟล์ -->
     <div id="upload-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
         <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
@@ -211,6 +209,14 @@
                 </div>
                 <div>
                     <label class="block text-xs text-zinc-400 mb-1">เลือกไฟล์ หรือ ถ่ายรูปเอกสาร</label>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <button type="button" onclick="triggerScanCamera()" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <span>สแกนเอกสาร</span>
+                        </button>
+                        <span id="selected-file-label" class="text-xs text-zinc-400 truncate max-w-[210px]">ยังไม่ได้เลือกไฟล์</span>
+                    </div>
+                    <input id="doc-scan-input" type="file" accept="image/*" capture="environment" class="hidden">
                     <input id="doc-file-input" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt" class="w-full text-xs text-zinc-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30">
                 </div>
                 <div>
@@ -255,7 +261,7 @@
                     </button>
                 </div>
             </div>
-            <div id="preview-body" class="flex-1 overflow-auto rounded-2xl bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-center min-h-[260px]"></div>
+            <div id="preview-body" class="flex-1 overflow-auto rounded-2xl bg-zinc-950 border border-zinc-800 p-3 flex items-center justify-center min-h-[300px]"></div>
             <p id="preview-note" class="text-xs text-zinc-300 selectable-text"></p>
         </div>
     </div>
@@ -270,12 +276,10 @@
                 </button>
             </div>
 
-            <!-- สถานะการซิงค์ -->
             <div id="sync-diagnostic-box" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
                 กำลังตรวจสอบสถานะการซิงค์...
             </div>
 
-            <!-- เชื่อมต่อ Google Drive ส่วนตัวผ่าน Google Apps Script -->
             <div class="p-4 rounded-2xl bg-zinc-950 border border-emerald-500/30 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-white">Google Drive ส่วนตัว (Apps Script URL)</span>
@@ -288,7 +292,6 @@
                 </div>
             </div>
 
-            <!-- ตั้งค่าที่อยู่คอมพิวเตอร์หลัก -->
             <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-white">ที่อยู่คอมพิวเตอร์หลัก (Home Server)</span>
@@ -301,7 +304,6 @@
                 </div>
             </div>
 
-            <!-- เปลี่ยนรหัส PIN 6 หลัก -->
             <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
                 <span class="block text-sm font-semibold text-white">เปลี่ยนรหัส PIN 6 หลัก (เฉพาะเครื่องนี้)</span>
                 <div class="flex gap-2">
@@ -310,7 +312,6 @@
                 </div>
             </div>
 
-            <!-- สำรอง / กู้คืนข้อมูลด้วยไฟล์ .json -->
             <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2.5">
                 <span class="block text-sm font-semibold text-white">สำรอง / กู้คืนข้อมูลด้วยไฟล์ (.json)</span>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -324,7 +325,6 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
     <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-zinc-900 border border-zinc-700 text-xs font-medium text-white shadow-xl"></div>
 
     <script>
@@ -353,6 +353,7 @@
         let categories = [...DEFAULT_CATEGORIES];
         let documents = [];
         let activeCategoryId = 'all';
+        let openedFolderId = null;
         let selectedCatColor = 'blue';
         let isSyncingNow = false;
         let currentPinBuffer = '';
@@ -360,6 +361,7 @@
         let activePreviewDoc = null;
         let activePreviewBlob = null;
         let activePreviewUrl = '';
+        let activePreviewDataUrl = '';
 
         function openVaultDb() {
             return new Promise((resolve, reject) => {
@@ -528,6 +530,10 @@
 
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
+            if (id === 'preview-modal') {
+                const bodyEl = document.getElementById('preview-body');
+                if (bodyEl) bodyEl.innerHTML = '';
+            }
         }
 
         function formatFileSize(bytes) {
@@ -551,11 +557,9 @@
         function initPinScreen() {
             const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
             const subtitle = document.getElementById('pin-subtitle');
-            if (!savedPin) {
-                subtitle.textContent = 'ตั้งรหัส PIN 6 หลักสำหรับใช้งานครั้งแรก';
-            } else {
-                subtitle.textContent = 'กรอกรหัส PIN 6 หลักเพื่อปลดล็อกคลังเอกสาร';
-            }
+            subtitle.textContent = !savedPin
+                ? 'ตั้งรหัส PIN 6 หลักสำหรับใช้งานครั้งแรก'
+                : 'กรอกรหัส PIN 6 หลักเพื่อปลดล็อกคลังเอกสาร';
             currentPinBuffer = '';
             pinSetupFirstStep = null;
             updatePinDots();
@@ -669,8 +673,18 @@
             });
         }
 
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result || '');
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
         function base64ToBlob(base64, mimeType) {
-            const byteChars = atob(base64);
+            const cleanBase64 = (base64 || '').replace(/\s+/g, '');
+            const byteChars = atob(cleanBase64);
             const byteNums = new Array(byteChars.length);
             for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
             return new Blob([new Uint8Array(byteNums)], { type: mimeType || 'application/octet-stream' });
@@ -915,19 +929,12 @@
                 const isActive = activeCategoryId === cat.id;
                 const style = COLOR_STYLES[cat.color] || COLOR_STYLES.blue;
                 html += `
-                    <div class="inline-flex items-center rounded-xl border ${
+                    <button type="button" onclick="selectCategory('${cat.id}')" class="px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition ${
                         isActive ? 'bg-zinc-800 border-sky-400 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800/80'
-                    } overflow-hidden shrink-0">
-                        <button type="button" onclick="selectCategory('${cat.id}')" class="px-3 py-2 text-xs font-medium flex items-center gap-1.5">
-                            <i data-lucide="folder" class="w-3.5 h-3.5 ${style.icon}"></i>
-                            <span>${cat.name} (${count})</span>
-                        </button>
-                        ${!cat.id.startsWith('cat_') ? `
-                            <button type="button" onclick="deleteCategory('${cat.id}')" class="pr-2.5 pl-1 py-2 text-zinc-500 hover:text-rose-400" title="ลบแฟ้ม">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        ` : ''}
-                    </div>
+                    }">
+                        <i data-lucide="folder" class="w-3.5 h-3.5 ${style.icon}"></i>
+                        <span>${cat.name} (${count})</span>
+                    </button>
                 `;
             });
 
@@ -935,8 +942,54 @@
             lucide.createIcons();
         }
 
+        function renderFolderManagerList() {
+            const listEl = document.getElementById('folder-manage-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = categories.map(cat => {
+                const style = COLOR_STYLES[cat.color] || COLOR_STYLES.blue;
+                const docCount = documents.filter(d => d.categoryId === cat.id).length;
+                return `
+                    <div class="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <i data-lucide="folder" class="w-4 h-4 shrink-0 ${style.icon}"></i>
+                            <input id="edit-cat-name-${cat.id}" type="text" value="${cat.name.replace(/"/g, '&quot;')}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-sky-500">
+                            <span class="text-[11px] text-zinc-500 shrink-0">${docCount} ไฟล์</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="renameCategory('${cat.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium transition">บันทึกชื่อ</button>
+                            <button type="button" onclick="deleteCategory('${cat.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-medium transition">ลบแฟ้ม</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openFolderManagerModal() {
+            document.getElementById('new-category-name').value = '';
+            selectCatColor('blue');
+            renderFolderManagerList();
+            openModal('category-modal');
+        }
+
         function selectCategory(catId) {
             activeCategoryId = catId;
+            openedFolderId = catId === 'all' ? null : catId;
+            renderCategories();
+            renderDocuments();
+        }
+
+        function openFolderView(catId) {
+            openedFolderId = catId;
+            activeCategoryId = catId;
+            renderCategories();
+            renderDocuments();
+        }
+
+        function backToAllFolders() {
+            openedFolderId = null;
+            activeCategoryId = 'all';
             renderCategories();
             renderDocuments();
         }
@@ -945,17 +998,11 @@
             selectedCatColor = color;
             document.querySelectorAll('.cat-color-btn').forEach(btn => {
                 if (btn.dataset.color === color) {
-                    btn.className = `cat-color-btn w-7 h-7 rounded-full bg-${color}-500 ring-2 ring-white`;
+                    btn.className = `cat-color-btn w-6 h-6 rounded-full bg-${color}-500 ring-2 ring-white`;
                 } else {
-                    btn.className = `cat-color-btn w-7 h-7 rounded-full bg-${btn.dataset.color}-500 opacity-60`;
+                    btn.className = `cat-color-btn w-6 h-6 rounded-full bg-${btn.dataset.color}-500 opacity-60`;
                 }
             });
-        }
-
-        function openCategoryModal() {
-            document.getElementById('new-category-name').value = '';
-            selectCatColor('blue');
-            openModal('category-modal');
         }
 
         async function createCategory() {
@@ -963,11 +1010,7 @@
             const name = (nameInput.value || '').trim();
             if (!name) return showToast('กรุณากรอกชื่อแฟ้ม', 'error');
 
-            const newCat = {
-                id: 'cat_custom_' + Date.now(),
-                name,
-                color: selectedCatColor
-            };
+            const newCat = { id: 'cat_custom_' + Date.now(), name, color: selectedCatColor };
             categories.push(newCat);
 
             const localMeta = loadLocalMeta();
@@ -975,8 +1018,9 @@
             deletedCats.delete(newCat.id);
             saveLocalMeta({ categories, documents, deletedCatIds: Array.from(deletedCats), deletedDocIds: localMeta.deletedDocIds });
 
+            nameInput.value = '';
             renderCategories();
-            closeModal('category-modal');
+            renderFolderManagerList();
             showToast('สร้างแฟ้มใหม่แล้ว', 'success');
 
             if (isGoogleDriveMode()) {
@@ -995,6 +1039,39 @@
             }
         }
 
+        async function renameCategory(catId) {
+            const inputEl = document.getElementById(`edit-cat-name-${catId}`);
+            const nextName = (inputEl ? inputEl.value : '').trim();
+            if (!nextName) return showToast('กรุณากรอกชื่อแฟ้มก่อนบันทึก', 'error');
+
+            const target = categories.find(c => c.id === catId);
+            if (!target) return;
+            target.name = nextName;
+
+            const localMeta = loadLocalMeta();
+            saveLocalMeta({ categories, documents, deletedCatIds: localMeta.deletedCatIds, deletedDocIds: localMeta.deletedDocIds });
+
+            renderCategories();
+            renderDocuments();
+            renderFolderManagerList();
+            showToast('แก้ไขชื่อแฟ้มเรียบร้อยแล้ว', 'success');
+
+            if (isGoogleDriveMode()) {
+                try { await postToGoogleDrive(getGoogleDriveScriptUrl(), { action: 'upsertCategory', category: target }); } catch (e) {}
+            } else {
+                const baseUrl = getHomeServerBaseUrl();
+                if (baseUrl) {
+                    try {
+                        await fetch(`${baseUrl}/api/categories`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(target)
+                        });
+                    } catch (e) {}
+                }
+            }
+        }
+
         async function deleteCategory(catId) {
             categories = categories.filter(c => c.id !== catId);
             if (activeCategoryId === catId) activeCategoryId = 'all';
@@ -1006,6 +1083,7 @@
 
             renderCategories();
             renderDocuments();
+            renderFolderManagerList();
             showToast('ลบแฟ้มแล้ว', 'info');
 
             if (isGoogleDriveMode()) {
@@ -1023,29 +1101,14 @@
             const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
             const catMap = new Map(categories.map(c => [c.id, c]));
 
-            const filtered = documents.filter(doc => {
-                const matchCat = activeCategoryId === 'all' || doc.categoryId === activeCategoryId;
-                const matchQuery = !q ||
-                    (doc.title || '').toLowerCase().includes(q) ||
+            const matchesSearch = (doc) => {
+                if (!q) return true;
+                return (doc.title || '').toLowerCase().includes(q) ||
                     (doc.note || '').toLowerCase().includes(q) ||
                     (doc.fileName || '').toLowerCase().includes(q);
-                return matchCat && matchQuery;
-            });
+            };
 
-            if (filtered.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-full py-14 text-center rounded-3xl bg-zinc-950/50 border border-dashed border-zinc-800">
-                        <i data-lucide="folder-open" class="w-10 h-10 text-zinc-600 mx-auto mb-2.5"></i>
-                        <p class="text-sm text-zinc-400">ยังไม่มีเอกสารในหมวดหมู่นี้</p>
-                        <p class="text-xs text-zinc-500 mt-1">กดปุ่ม "+ เพิ่มไฟล์" เพื่อเก็บเอกสารลงคลัง</p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            grid.innerHTML = filtered.map(doc => {
-                const cat = catMap.get(doc.categoryId);
+            const renderDocCard = (doc, cat) => {
                 const style = cat ? (COLOR_STYLES[cat.color] || COLOR_STYLES.blue) : COLOR_STYLES.blue;
                 const isImage = (doc.fileType || '').startsWith('image/');
                 return `
@@ -1077,29 +1140,143 @@
                         </div>
                     </div>
                 `;
+            };
+
+            if (openedFolderId) {
+                const targetCat = catMap.get(openedFolderId);
+                const style = targetCat ? (COLOR_STYLES[targetCat.color] || COLOR_STYLES.blue) : COLOR_STYLES.blue;
+                const folderDocs = documents.filter(d => d.categoryId === openedFolderId && matchesSearch(d));
+
+                const cardsHtml = folderDocs.length > 0
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${folderDocs.map(d => renderDocCard(d, targetCat || null)).join('')}</div>`
+                    : `
+                        <div class="py-10 px-4 text-center rounded-2xl bg-zinc-950/50 border border-dashed border-zinc-800/80">
+                            <p class="text-xs text-zinc-400">ยังไม่มีเอกสารใน${targetCat ? targetCat.name : 'แฟ้มนี้'}</p>
+                            <p class="text-[11px] text-zinc-500 mt-1">กดปุ่ม "+ เพิ่มไฟล์" เพื่อเพิ่มเอกสารเข้าแฟ้มนี้</p>
+                        </div>
+                    `;
+
+                grid.innerHTML = `
+                    <section class="rounded-3xl bg-zinc-900/80 border border-zinc-800 p-4 sm:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <button type="button" onclick="backToAllFolders()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition shrink-0">
+                                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                    <span>กลับ</span>
+                                </button>
+                                <div class="w-9 h-9 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
+                                    <i data-lucide="folder-open" class="w-4 h-4 ${style.icon}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h2 class="text-sm sm:text-base font-bold text-white truncate">${targetCat ? targetCat.name : 'แฟ้มเอกสาร'}</h2>
+                                    <p class="text-[11px] text-zinc-400">${folderDocs.length} เอกสาร</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openUploadModal('${openedFolderId}')" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-sky-500/20 transition shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>เพิ่มไฟล์</span>
+                            </button>
+                        </div>
+                        ${cardsHtml}
+                    </section>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            if (q) {
+                const matchedDocs = documents.filter(matchesSearch);
+                grid.innerHTML = `
+                    <section class="rounded-3xl bg-zinc-900/80 border border-zinc-800 p-4 sm:p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+                            <div>
+                                <h2 class="text-sm sm:text-base font-bold text-white">ผลการค้นหา</h2>
+                                <p class="text-[11px] text-zinc-400">พบ ${matchedDocs.length} เอกสาร</p>
+                            </div>
+                        </div>
+                        ${matchedDocs.length > 0
+                            ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${matchedDocs.map(d => renderDocCard(d, catMap.get(d.categoryId) || null)).join('')}</div>`
+                            : `<div class="py-8 text-center text-xs text-zinc-400">ไม่พบเอกสารที่ตรงกับคำค้นหา</div>`
+                        }
+                    </section>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const sectionsHtml = categories.map(cat => {
+                const style = COLOR_STYLES[cat.color] || COLOR_STYLES.blue;
+                const catDocs = documents.filter(d => d.categoryId === cat.id);
+
+                return `
+                    <section onclick="openFolderView('${cat.id}')" class="cursor-pointer rounded-3xl bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-500/40 p-4 sm:p-5 transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
+                                    <i data-lucide="folder" class="w-5 h-5 ${style.icon}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h2 class="text-sm sm:text-base font-bold text-white truncate">${cat.name}</h2>
+                                    <p class="text-xs text-zinc-400">${catDocs.length} เอกสาร • กดเพื่อเปิดดูเอกสารในแฟ้ม</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+                                <button type="button" onclick="openFolderView('${cat.id}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-sky-500/20 transition">
+                                    <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                                    <span>เปิดแฟ้ม</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                `;
             }).join('');
+
+            grid.innerHTML = sectionsHtml || `
+                <div class="py-14 text-center rounded-3xl bg-zinc-950/50 border border-dashed border-zinc-800">
+                    <i data-lucide="folder-open" class="w-10 h-10 text-zinc-600 mx-auto mb-2.5"></i>
+                    <p class="text-sm text-zinc-400">ยังไม่มีแฟ้มเอกสาร</p>
+                </div>
+            `;
 
             lucide.createIcons();
         }
 
-        function openUploadModal() {
+        function openUploadModal(presetCategoryId = null) {
             document.getElementById('doc-title-input').value = '';
             document.getElementById('doc-note-input').value = '';
             document.getElementById('doc-file-input').value = '';
+            document.getElementById('doc-scan-input').value = '';
+            const labelEl = document.getElementById('selected-file-label');
+            if (labelEl) labelEl.textContent = 'ยังไม่ได้เลือกไฟล์';
+            const defaultCat = presetCategoryId || (activeCategoryId !== 'all' ? activeCategoryId : (categories[0] && categories[0].id) || 'cat_me');
             const select = document.getElementById('doc-category-select');
-            select.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === activeCategoryId ? 'selected' : ''}>${c.name}</option>`).join('');
+            select.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === defaultCat ? 'selected' : ''}>${c.name}</option>`).join('');
             openModal('upload-modal');
+        }
+
+        function triggerScanCamera() {
+            const scanInput = document.getElementById('doc-scan-input');
+            if (!scanInput) return;
+            scanInput.value = '';
+            scanInput.click();
+        }
+
+        function getPickedDocumentFile() {
+            const scanInput = document.getElementById('doc-scan-input');
+            const fileInput = document.getElementById('doc-file-input');
+            if (scanInput && scanInput.files && scanInput.files[0]) return scanInput.files[0];
+            if (fileInput && fileInput.files && fileInput.files[0]) return fileInput.files[0];
+            return null;
         }
 
         async function saveNewDocument() {
             const titleInput = document.getElementById('doc-title-input');
             const catSelect = document.getElementById('doc-category-select');
-            const fileInput = document.getElementById('doc-file-input');
             const noteInput = document.getElementById('doc-note-input');
             const saveBtn = document.getElementById('save-doc-btn');
 
-            const file = fileInput.files && fileInput.files[0];
-            if (!file) return showToast('กรุณาเลือกไฟล์หรือถ่ายรูปเอกสารก่อนครับ', 'error');
+            const file = getPickedDocumentFile();
+            if (!file) return showToast('กรุณาเลือกไฟล์หรือกดสแกนเอกสารก่อนครับ', 'error');
 
             const rawTitle = (titleInput.value || '').trim();
             const finalTitle = rawTitle || file.name.replace(/\.[^/.]+$/, '');
@@ -1112,7 +1289,7 @@
                 categoryId: catSelect.value || (categories[0] && categories[0].id) || 'cat_me',
                 note: (noteInput.value || '').trim(),
                 fileName: file.name,
-                fileType: file.type || 'application/octet-stream',
+                fileType: file.type || (ext === 'pdf' ? 'application/pdf' : 'application/octet-stream'),
                 fileExt: ext,
                 fileSize: file.size || 0,
                 createdAt: Date.now()
@@ -1161,12 +1338,55 @@
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ ...docRecord, fileBase64 })
                             });
-                        } catch (e) {}
+                            showToast('ซิงค์ไฟล์ไปยังคอมพิวเตอร์หลักแล้ว', 'success');
+                        } catch (e) {
+                            showToast('บันทึกในเครื่องแล้ว (จะซิงค์เมื่อออนไลน์)', 'info');
+                        }
                     }
                 }
             } finally {
                 saveBtn.disabled = false;
                 saveBtn.textContent = 'บันทึกเอกสาร';
+            }
+        }
+
+        async function renderPdfPagesIntoContainer(pdfBytes, containerEl) {
+            const pdfjsLib = window['pdfjs-dist/build/pdf'] || window.pdfjsLib;
+            if (!pdfjsLib || !pdfjsLib.getDocument) {
+                throw new Error('PDF renderer not available');
+            }
+            if (pdfjsLib.GlobalWorkerOptions) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+
+            const loadingTask = pdfjsLib.getDocument({ data: pdfBytes });
+            const pdfDoc = await loadingTask.promise;
+            const totalPages = pdfDoc.numPages || 1;
+            const maxPagesToRender = Math.min(totalPages, 15);
+
+            containerEl.innerHTML = '<div id="pdf-pages-list" class="w-full flex flex-col items-center gap-3 py-1"></div>';
+            const listEl = containerEl.querySelector('#pdf-pages-list');
+
+            for (let pageNum = 1; pageNum <= maxPagesToRender; pageNum++) {
+                const page = await pdfDoc.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 1.4 });
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                if (!ctx) continue;
+
+                canvas.width = Math.floor(viewport.width);
+                canvas.height = Math.floor(viewport.height);
+                canvas.className = 'w-full max-w-full h-auto rounded-xl bg-white shadow';
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                listEl.appendChild(canvas);
+            }
+
+            if (totalPages > maxPagesToRender) {
+                const moreNote = document.createElement('p');
+                moreNote.className = 'text-[11px] text-zinc-400 text-center py-1';
+                moreNote.textContent = `แสดง ${maxPagesToRender} จาก ${totalPages} หน้า (กดดาวน์โหลดเพื่อดูครบทุกหน้า)`;
+                listEl.appendChild(moreNote);
             }
         }
 
@@ -1176,6 +1396,7 @@
 
             activePreviewDoc = doc;
             activePreviewBlob = null;
+            activePreviewDataUrl = '';
             if (activePreviewUrl) {
                 try { URL.revokeObjectURL(activePreviewUrl); } catch (e) {}
                 activePreviewUrl = '';
@@ -1189,7 +1410,8 @@
                     if (res.ok) {
                         const fJson = await res.json();
                         if (fJson && fJson.success && fJson.base64) {
-                            const blob = base64ToBlob(fJson.base64, fJson.fileType || doc.fileType);
+                            const mime = fJson.fileType || doc.fileType || ((doc.fileExt || '').toLowerCase() === 'pdf' ? 'application/pdf' : 'application/octet-stream');
+                            const blob = base64ToBlob(fJson.base64, mime);
                             await dbPut('documents_store', { id: doc.id, fileBlob: blob });
                             stored = { id: doc.id, fileBlob: blob };
                         }
@@ -1214,31 +1436,35 @@
             document.getElementById('preview-meta').textContent = `${doc.fileName} • ${formatFileSize(doc.fileSize)}`;
             document.getElementById('preview-note').textContent = doc.note ? `หมายเหตุ: ${doc.note}` : '';
 
-            const isPdf = (doc.fileType || '').includes('pdf') || (doc.fileExt || '').toLowerCase() === 'pdf';
-            const isImage = (doc.fileType || '').startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes((doc.fileExt || '').toLowerCase());
+            const extLower = (doc.fileExt || (doc.fileName && doc.fileName.includes('.') ? doc.fileName.split('.').pop() : '') || '').toLowerCase();
+            const isPdf = (doc.fileType || '').toLowerCase().includes('pdf') || extLower === 'pdf';
+            const isImage = (doc.fileType || '').toLowerCase().startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(extLower);
 
             if (stored && stored.fileBlob) {
-                activePreviewBlob = stored.fileBlob;
-                const url = URL.createObjectURL(stored.fileBlob);
+                const effectiveMime = isPdf ? 'application/pdf' : (stored.fileBlob.type || doc.fileType || 'application/octet-stream');
+                const typedBlob = stored.fileBlob.type === effectiveMime ? stored.fileBlob : new Blob([stored.fileBlob], { type: effectiveMime });
+                activePreviewBlob = typedBlob;
+
+                const url = URL.createObjectURL(typedBlob);
                 activePreviewUrl = url;
                 dlBtn.href = url;
                 dlBtn.download = doc.fileName || 'document';
 
                 if (isImage) {
-                    bodyEl.innerHTML = `<img id="preview-img-el" src="${url}" alt="${doc.title}" class="max-h-[60vh] rounded-xl object-contain">`;
+                    const imgDataUrl = await blobToDataUrl(typedBlob);
+                    activePreviewDataUrl = imgDataUrl;
+                    bodyEl.innerHTML = `<img id="preview-img-el" src="${imgDataUrl || url}" alt="${doc.title}" class="max-h-[65vh] max-w-full rounded-xl object-contain">`;
                 } else if (isPdf) {
-                    bodyEl.innerHTML = `
-                        <div class="w-full space-y-3 text-center">
-                            <div class="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2">
-                                <p class="text-xs text-zinc-300">ไฟล์ PDF: <span class="font-semibold text-white">${doc.fileName}</span></p>
-                                <p class="text-[11px] text-zinc-400">หากหน้าพรีวิวด้านล่างไม่แสดงบนมือถือ ให้กดปุ่ม "เปิดอ่าน PDF" เพื่อเปิดในแท็บ/แอปอ่าน PDF ของเครื่อง</p>
-                                <a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold">
-                                    <span>เปิดอ่าน PDF</span>
-                                </a>
-                            </div>
-                            <iframe src="${url}" class="w-full h-[46vh] rounded-xl border border-zinc-800 bg-white"></iframe>
-                        </div>
-                    `;
+                    const pdfDataUrl = await blobToDataUrl(typedBlob);
+                    activePreviewDataUrl = pdfDataUrl || url;
+                    bodyEl.innerHTML = '<div class="w-full py-12 text-center text-xs text-zinc-400">กำลังเรนเดอร์หน้าเอกสาร PDF...</div>';
+                    try {
+                        const arrayBuffer = await typedBlob.arrayBuffer();
+                        await renderPdfPagesIntoContainer(new Uint8Array(arrayBuffer), bodyEl);
+                    } catch (pdfErr) {
+                        const viewerSrc = pdfDataUrl || url;
+                        bodyEl.innerHTML = `<iframe src="${viewerSrc}" type="application/pdf" title="${doc.title || doc.fileName || 'PDF Preview'}" class="w-full h-[65vh] rounded-xl border border-zinc-800 bg-white"></iframe>`;
+                    }
                 } else {
                     bodyEl.innerHTML = `<p class="text-xs text-zinc-400 text-center">ไฟล์ประเภทนี้พร้อมดาวน์โหลดหรือแชร์เพื่อเปิดด้วยแอปที่รองรับ</p>`;
                 }
@@ -1253,8 +1479,9 @@
         function printCurrentDocument() {
             if (!activePreviewDoc) return showToast('ไม่พบเอกสารสำหรับพิมพ์', 'error');
 
-            if (activePreviewUrl && ((activePreviewDoc.fileType || '').startsWith('image/') || (activePreviewDoc.fileType || '').includes('pdf'))) {
-                const printWin = window.open(activePreviewUrl, '_blank');
+            const printSource = activePreviewDataUrl || activePreviewUrl;
+            if (printSource && ((activePreviewDoc.fileType || '').startsWith('image/') || (activePreviewDoc.fileType || '').includes('pdf') || (activePreviewDoc.fileExt || '').toLowerCase() === 'pdf')) {
+                const printWin = window.open(printSource, '_blank');
                 if (printWin) {
                     printWin.onload = () => {
                         try { printWin.focus(); printWin.print(); } catch (e) {}
@@ -1476,6 +1703,29 @@
             applyEmbeddedAppIcons();
             lucide.createIcons();
             initPinScreen();
+
+            const scanInput = document.getElementById('doc-scan-input');
+            const fileInput = document.getElementById('doc-file-input');
+            const labelEl = document.getElementById('selected-file-label');
+
+            if (scanInput) {
+                scanInput.addEventListener('change', () => {
+                    const f = scanInput.files && scanInput.files[0];
+                    if (f) {
+                        if (fileInput) fileInput.value = '';
+                        if (labelEl) labelEl.textContent = `สแกนแล้ว: ${f.name}`;
+                    }
+                });
+            }
+            if (fileInput) {
+                fileInput.addEventListener('change', () => {
+                    const f = fileInput.files && fileInput.files[0];
+                    if (f) {
+                        if (scanInput) scanInput.value = '';
+                        if (labelEl) labelEl.textContent = `ไฟล์: ${f.name}`;
+                    }
+                });
+            }
         });
     </script>
 </body>
